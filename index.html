@@ -742,6 +742,31 @@ body{
     background:#0958d9;
 }
 
+
+.status-bar{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:28px;
+    margin:20px 0 14px;
+    padding:10px 16px;
+    background:rgba(240,247,255,.92);
+    border:1px solid #d6e8ff;
+    border-radius:12px;
+    font-size:14px;
+    color:#333;
+    box-shadow:0 4px 14px rgba(22,119,255,.08);
+}
+.status-bar b{
+    color:#1677ff;
+    font-weight:800;
+}
+.upload-card.dragover{
+    border:2px dashed #1677ff !important;
+    background:#f0f7ff;
+}
+
 </style>
 </head>
 <body>
@@ -823,7 +848,6 @@ body{
             <input type="text" id="wakeWord" value="智能管家" placeholder="请输入唤醒词">
         </div>
     </div>
-
 <div class="upload-card" id="uploadCard">
         <div class="upload-icon">📂</div>
         <div class="upload-title">点击或拖拽上传 Excel / FST 文件 / G.fst*.txt</div>
@@ -835,6 +859,12 @@ body{
 
     <div class="file-section-title">📄 已选择的文件</div>
     <div id="fileList"></div>
+    <div class="status-bar" id="statusBar">
+        <span>Excel：<b id="statusExcel">未加载</b></span>
+        <span>FST：<b id="statusFst">0</b></span>
+        <span>唤醒词：<b id="statusWake">智能管家</b></span>
+    </div>
+
 
     <button class="primary-btn" onclick="start()">生成ZIP结果包</button>
 
@@ -973,7 +1003,11 @@ function hideOverlay() {
 }
 
 function showFireworks() {
-    hideOverlay();
+    
+if(generating) return;
+generating=true;
+hideOverlay();
+
     let overlay = document.getElementById('overlay');
     let text = document.getElementById('centerText');
     let canvas = document.createElement('canvas');
@@ -1359,7 +1393,10 @@ function handleSelectedFiles(files) {
     }
 
     selectedModFile = newModFile;
-    result.innerText = "⏳ 正在加载修改版文件...";
+    
+document.getElementById("statusExcel").innerText="加载中...";
+result.innerText = "⏳ 正在加载修改版文件...";
+
 
     let reader = new FileReader();
     reader.onload = ev => {
@@ -1379,7 +1416,12 @@ function handleSelectedFiles(files) {
             } else {
                 msg += "\n✅ 也可以继续上传 G.fst0/1/2.txt，一起生成";
             }
-            result.innerText = msg;
+            
+document.getElementById("statusExcel").innerText="已加载";
+document.getElementById("statusFst").innerText=selectedFstFiles.length;
+document.getElementById("statusWake").innerText=getWakeWord();
+result.innerText = msg;
+
         } catch (err) {
             result.innerText = "❌ 修改版加载失败：" + err.message;
         }
@@ -1492,6 +1534,14 @@ function applyWakeWordToFinalData(wakeWord){
     return count;
 }
 
+
+function validateWakeWord(w){
+    if(!w) return "唤醒词不能为空";
+    if(w.length < 2) return "至少2个字";
+    if(w.length > 6) return "最多6个字";
+    return "";
+}
+
 function getWakeWord(){
     const input = document.getElementById("wakeWord");
     return cleanCmd((input && input.value) ? input.value : "智能管家") || "智能管家";
@@ -1513,9 +1563,20 @@ function replaceWakeWordInWorkbookSheetData(data, wakeWord){
     return count;
 }
 
+
+let generating=false;
 async function start() {
     hideOverlay();
-    let wakeWord = getWakeWord();
+    
+let wakeWord = getWakeWord();
+    document.getElementById("statusWake").innerText = wakeWord;
+let err = validateWakeWord(wakeWord);
+if(err){
+    result.innerText="❌ "+err;
+    generating=false;
+    return;
+}
+
     resetOutputPackage();
 
     // 只上传 FST 文件：直接替换并打包ZIP
@@ -1722,7 +1783,10 @@ async function start() {
 
             await downloadOutputPackage("离线语音生成结果.zip");
 
-            showFireworks();
+            
+showFireworks();
+generating=false;
+
             result.innerText = "🎉 完全匹配！\n✅ 已打包生成：离线语音生成结果.zip\n✅ 语义标签=1 / HYS命令词ID=1 已同步唤醒词：" + wakeWord + (fstCount ? "\n✅ 已同步生成 FST 文本文件：" + fstCount + "个" : "");
         }catch(e){
             hideOverlay();
