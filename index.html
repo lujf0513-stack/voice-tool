@@ -176,6 +176,9 @@ body{
 }
 .upload-card{
     position:relative;
+    z-index:30;
+    pointer-events:auto;
+    position:relative;
     z-index:20;
     width:100%;
     height:212px;
@@ -651,6 +654,94 @@ body{
     }
 }
 
+
+
+
+.tip-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    margin:0 0 18px;
+    position:relative;
+    z-index:3;
+}
+.tip-row .tip{
+    margin:0;
+    flex:1;
+}
+.wake-box{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:auto;
+    min-width:300px;
+    padding:8px 12px;
+    background:rgba(255,255,255,.9);
+    border:1px solid #d6e8ff;
+    border-radius:10px;
+    box-shadow:0 4px 14px rgba(22,119,255,.08);
+    position:relative;
+    z-index:3;
+}
+.wake-label{
+    font-size:14px;
+    font-weight:900;
+    color:#1677ff;
+    white-space:nowrap;
+}
+#wakeWord{
+    width:170px;
+    height:34px;
+    border:1px solid #91caff;
+    border-radius:8px;
+    padding:0 12px;
+    font-size:15px;
+    font-weight:800;
+    color:#111827;
+    outline:none;
+    background:#fff;
+    transition:.2s;
+}
+#wakeWord:focus{
+    border-color:#1677ff;
+    box-shadow:0 0 0 3px rgba(22,119,255,.15);
+}
+@media(max-width:760px){
+    .tip-row{
+        flex-direction:column;
+        align-items:stretch;
+    }
+    .wake-box{
+        width:100%;
+        min-width:0;
+    }
+    #wakeWord{
+        flex:1;
+        width:auto;
+    }
+}
+
+
+
+
+.upload-direct-btn{
+    margin-top:12px;
+    height:34px;
+    padding:0 18px;
+    border:none;
+    border-radius:8px;
+    background:#1677ff;
+    color:#fff;
+    font-size:14px;
+    font-weight:800;
+    cursor:pointer;
+}
+.upload-direct-btn:hover{
+    background:#0958d9;
+}
+
 </style>
 </head>
 <body>
@@ -725,20 +816,27 @@ body{
 
     <div class="main-title">📄 离线语音智能修改工具</div>
 
-    <div class="tip">内置原始版、协议、HYS；只需上传修改版</div>
-
-    <div class="upload-card" id="uploadCard">
-        <div class="upload-icon">📂</div>
-        <div class="upload-title">点击或拖拽上传命令词_修改版.xlsx</div>
-        <div class="upload-desc">仅允许上传：命令词_修改版.xlsx / .xls</div>
+    <div class="tip-row">
+        <div class="tip">内置原始版、协议、HYS；只需上传修改版</div>
+        <div class="wake-box">
+            <span class="wake-label">🎤 唤醒词：</span>
+            <input type="text" id="wakeWord" value="智能管家" placeholder="请输入唤醒词">
+        </div>
     </div>
 
-    <input type="file" id="files" multiple accept=".xlsx,.xls">
+<div class="upload-card" id="uploadCard">
+        <div class="upload-icon">📂</div>
+        <div class="upload-title">点击或拖拽上传 Excel / FST 文件 / G.fst*.txt</div>
+        <div class="upload-desc">Excel：命令词_修改版.xlsx；FST：G.fst0/1/2.txt，可分开或一起上传</div>
+        <button type="button" class="upload-direct-btn">选择文件</button>
+    </div>
+
+    <input type="file" id="files" multiple accept=".xlsx,.xls,.txt" style="display:none">
 
     <div class="file-section-title">📄 已选择的文件</div>
     <div id="fileList"></div>
 
-    <button class="primary-btn" onclick="start()">生成最终文件</button>
+    <button class="primary-btn" onclick="start()">生成ZIP结果包</button>
 
     <div class="result-grid">
         <div class="panel">
@@ -755,6 +853,7 @@ body{
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
 <script>
 const EMBEDDED_XLSX_FILES = {
@@ -823,6 +922,8 @@ let diffRows = [];
 let cmdMap = new Map();
 let finalData = null;
 let selectedModFile = null;
+let selectedFstFiles = [];
+let outputPackageFiles = [];
 
 let hy_cmd_id0 = [0x01,0x04,0x05,0x06,0x07,0x08,0x09,0x0a,0x0b,0x0c,0x0d,
                   0x0e,0x0f,0x66,0x67,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f,0x40,
@@ -927,6 +1028,50 @@ function generateRandomKey64() {
     return key;
 }
 
+
+function resetOutputPackage(){
+    outputPackageFiles = [];
+}
+
+function addBlobToPackage(filename, blob){
+    if (!filename || !blob) return;
+    outputPackageFiles.push({ filename, blob });
+}
+
+function workbookToBlob(wb){
+    const out = XLSX.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
+    return new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+function addWorkbookToPackage(wb, filename){
+    addBlobToPackage(filename, workbookToBlob(wb));
+}
+
+function downloadBlobFile(filename, blob){
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+async function downloadOutputPackage(zipName = "离线语音生成结果.zip"){
+    if (!outputPackageFiles.length) return;
+
+    // 优先打包ZIP；如果JSZip加载失败，则逐个下载作为兜底
+    if (window.JSZip) {
+        const zip = new JSZip();
+        outputPackageFiles.forEach(item => {
+            zip.file(item.filename, item.blob);
+        });
+
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        downloadBlobFile(zipName, zipBlob);
+    } else {
+        outputPackageFiles.forEach(item => downloadBlobFile(item.filename, item.blob));
+    }
+}
+
 function exportTxt() {
     hy_cmd_id0 = [0x01,0x04,0x05,0x06,0x07,0x08,0x09,0x0a,0x0b,0x0c,0x0d,
                   0x0e,0x0f,0x66,0x67,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f,0x40,
@@ -992,18 +1137,15 @@ function exportTxt() {
     txt += "// 64位随机密钥\r\n";
     txt += toArr("key", keyArr);
 
-    const blob = new Blob([txt], { type: "text/plain" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "更新后的指令数组.txt";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    addBlobToPackage("更新后的指令数组.txt", blob);
 }
 
 
 
 
-function renderSelectedFilesUI(files = []) {
+
+function renderSelectedFilesUI(files = [], fstFiles = selectedFstFiles || []) {
     const list = document.getElementById("fileList");
     if (!list) return;
 
@@ -1016,6 +1158,14 @@ function renderSelectedFilesUI(files = []) {
         `).join("")
         : `<span class="file-tag empty">未选择修改版文件</span>`;
 
+    const txtHtml = fstFiles.length
+        ? fstFiles.map(f => `
+            <span class="file-tag uploaded" title="${f.name}">
+                📝 ${f.name}
+            </span>
+        `).join("")
+        : `<span class="file-tag empty">未上传 G.fst0/1/2.txt（可选）</span>`;
+
     list.innerHTML = `
         <div class="file-row">
             <span class="file-row-title builtin">已内置</span>
@@ -1024,9 +1174,14 @@ function renderSelectedFilesUI(files = []) {
             <span class="file-tag builtin">📦 HYS</span>
         </div>
         <div class="file-row">
-            <span class="file-row-title uploaded">已上传</span>
+            <span class="file-row-title uploaded">Excel</span>
             ${uploadedHtml}
             <button class="reselect-btn" type="button" onclick="document.getElementById('files').click()">重新选择</button>
+        </div>
+        <div class="file-row">
+            <span class="file-row-title uploaded">FST</span>
+            ${txtHtml}
+            ${fstFiles.length ? `<button class="reselect-btn" type="button" onclick="clearFstFiles(event)">清空FST</button>` : ``}
         </div>
     `;
 }
@@ -1043,39 +1198,72 @@ function clearUploadedFile(e) {
     const input = document.getElementById("files");
     if (input) input.value = "";
 
-    renderSelectedFilesUI([]);
+    renderSelectedFilesUI([], selectedFstFiles);
 
     const resultBox = document.getElementById("result");
     if (resultBox) {
-        resultBox.innerText = "✅ 原始版、协议、HYS 已内置完成\n请上传标准格式文件：命令词_修改版.xlsx";
+        resultBox.innerText = selectedFstFiles.length
+            ? "✅ 已保留 FST 文件：" + selectedFstFiles.length + "个\n可重新上传 Excel，或直接生成 FST ZIP"
+            : "✅ 原始版、协议、HYS 已内置完成\n请上传标准格式文件：命令词_修改版.xlsx";
     }
 
     const diffBox = document.getElementById("diffView");
     if (diffBox) diffBox.innerHTML = "";
 }
 
+function clearFstFiles(e) {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    selectedFstFiles = [];
+
+    const input = document.getElementById("files");
+    if (input) input.value = "";
+
+    renderSelectedFilesUI(selectedModFile ? [selectedModFile] : [], []);
+
+    const resultBox = document.getElementById("result");
+    if (resultBox) {
+        resultBox.innerText = selectedModFile
+            ? "✅ Excel 修改版已加载\nFST 文件已清空"
+            : "✅ 原始版、协议、HYS 已内置完成\n请上传 Excel 或 FST 文件";
+    }
+}
+
+
+
 
 function initUploadCard(){
     const uploadCard = document.getElementById("uploadCard");
     const fileInput = document.getElementById("files");
 
-    if (!uploadCard || !fileInput) return;
+    if (!uploadCard || !fileInput) {
+        console.error("上传组件缺失：uploadCard 或 files");
+        return;
+    }
 
-    // 点击上传：保持 input 隐藏，但 click 必须由用户手势直接触发
-    uploadCard.addEventListener("click", function(e){
-        e.preventDefault();
-        e.stopPropagation();
+    if (uploadCard.dataset.bound === "1") return;
+    uploadCard.dataset.bound = "1";
+
+    const openPicker = function(e){
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
         fileInput.value = "";
         fileInput.click();
-    });
+    };
 
-    // 拖拽上传
+    uploadCard.addEventListener("click", openPicker, false);
+
     ["dragenter","dragover"].forEach(evt => {
         uploadCard.addEventListener(evt, function(e){
             e.preventDefault();
             e.stopPropagation();
             uploadCard.classList.add("dragover");
-        });
+        }, false);
     });
 
     ["dragleave","drop"].forEach(evt => {
@@ -1083,27 +1271,22 @@ function initUploadCard(){
             e.preventDefault();
             e.stopPropagation();
             uploadCard.classList.remove("dragover");
-        });
+        }, false);
     });
 
     uploadCard.addEventListener("drop", function(e){
-        const files = e.dataTransfer.files;
-        if (!files || files.length === 0) return;
-
-        // 部分浏览器不允许直接赋值 files，用 DataTransfer 兼容处理
-        try {
-            const dt = new DataTransfer();
-            Array.from(files).forEach(file => dt.items.add(file));
-            fileInput.files = dt.files;
-        } catch (err) {
-            // 兜底：直接调用处理函数
+        const files = Array.from(e.dataTransfer.files || []);
+        if (!files.length) {
+            result.innerText = "❌ 未检测到拖拽文件";
+            return;
         }
-
-        handleSelectedFiles(Array.from(files));
-    });
+        handleSelectedFiles(files);
+    }, false);
 }
 
-window.addEventListener("DOMContentLoaded", initUploadCard);
+document.addEventListener("DOMContentLoaded", initUploadCard);
+
+
 
 
 function isStandardModFile(file) {
@@ -1112,27 +1295,71 @@ function isStandardModFile(file) {
     return /^命令词_修改版\.(xlsx|xls)$/i.test(name);
 }
 
+
+
+function mergeFstFiles(existing, incoming){
+    const map = new Map();
+    (existing || []).forEach(f => {
+        if (isFstTextFile(f)) map.set(f.name.toLowerCase(), f);
+    });
+    (incoming || []).forEach(f => {
+        if (isFstTextFile(f)) map.set(f.name.toLowerCase(), f);
+    });
+    return Array.from(map.values()).sort((a,b) => a.name.localeCompare(b.name));
+}
+
 function handleSelectedFiles(files) {
     if (!files || files.length === 0) {
         result.innerText = "❌ 未选择文件";
         return;
     }
 
-    renderSelectedFilesUI(files);
+    const allFiles = Array.from(files);
 
-    result.innerText = "⏳ 正在加载修改版文件...";
+    // 本次上传自动识别类型
+    const newModFile = allFiles.find(f => /\.(xlsx|xls)$/i.test(f.name || ""));
+    const newFstFiles = allFiles.filter(isFstTextFile);
 
-    let modFile = files[0];
+    // FST 采用累加模式：先传 FST 再传 Excel 不会清空
+    selectedFstFiles = mergeFstFiles(selectedFstFiles, newFstFiles);
 
-    if (!isStandardModFile(modFile)) {
+    // Excel 采用覆盖模式：后上传的标准修改版覆盖旧修改版
+    const currentExcelFiles = newModFile ? [newModFile] : (selectedModFile ? [selectedModFile] : []);
+    renderSelectedFilesUI(currentExcelFiles, selectedFstFiles);
+
+    // 只上传/新增 FST：允许生成，且保留之前 Excel 状态
+    if (!newModFile && selectedFstFiles.length) {
+        const parts = splitWakeWordForFst(getWakeWord());
+
+        if (selectedModFile && mod) {
+            result.innerText =
+                "✅ 已追加 FST 文件，当前共：" + selectedFstFiles.length + "个\n" +
+                "✅ Excel 修改版已加载，可一起生成ZIP\n" +
+                "替换规则：智能→" + parts[0] + "，管家→" + parts[1];
+        } else {
+            result.innerText =
+                "✅ 已加载 FST 文件：" + selectedFstFiles.length + "个\n" +
+                "✅ 可直接生成 FST ZIP，也可以继续上传 Excel 一起生成\n" +
+                "替换规则：智能→" + parts[0] + "，管家→" + parts[1];
+        }
+        return;
+    }
+
+    if (!newModFile) {
+        result.innerText = "❌ 请上传 命令词_修改版.xlsx 或 G.fst0/1/2.txt";
+        return;
+    }
+
+    if (!isStandardModFile(newModFile)) {
         selectedModFile = null;
         mod = null;
-        renderSelectedFilesUI([]);
+        renderSelectedFilesUI([], selectedFstFiles);
         result.innerText = "❌ 请上传标准格式文件：命令词_修改版.xlsx";
         return;
     }
 
-    selectedModFile = modFile;
+    selectedModFile = newModFile;
+    result.innerText = "⏳ 正在加载修改版文件...";
 
     let reader = new FileReader();
     reader.onload = ev => {
@@ -1142,12 +1369,22 @@ function handleSelectedFiles(files) {
 
             if (!ori || !proto || !hysWB) loadEmbeddedWorkbooks();
 
-            result.innerText = "✅ 修改版加载完成！\n✅ 原始版、协议、HYS 已内置\n可以点击生成最终文件";
+            renderSelectedFilesUI([selectedModFile], selectedFstFiles);
+
+            let msg = "✅ Excel 加载完成，可生成文件";
+            if (selectedFstFiles.length) {
+                const parts = splitWakeWordForFst(getWakeWord());
+                msg += `\n✅ 已保留/检测到 ${selectedFstFiles.length} 个 FST 文件，将一起打包ZIP`;
+                msg += `\n替换规则：智能→${parts[0]}，管家→${parts[1]}`;
+            } else {
+                msg += "\n✅ 也可以继续上传 G.fst0/1/2.txt，一起生成";
+            }
+            result.innerText = msg;
         } catch (err) {
             result.innerText = "❌ 修改版加载失败：" + err.message;
         }
     };
-    reader.readAsArrayBuffer(modFile);
+    reader.readAsArrayBuffer(newModFile);
 }
 
 
@@ -1155,10 +1392,146 @@ document.getElementById('files').onchange = function (e) {
     handleSelectedFiles(Array.from(e.target.files || []));
 };
 
-function start() {
+
+
+function triggerUpload(){
+    const input = document.getElementById("files");
+    if (!input) return;
+    input.value = "";
+    input.click();
+}
+
+
+
+function splitWakeWordForFst(wakeWord){
+    let w = cleanCmd(wakeWord || "智能管家");
+
+    // 典型四字唤醒词：小度小度 -> 小度 / 小度
+    if (w.length >= 4 && w.length % 2 === 0) {
+        let mid = w.length / 2;
+        return [w.slice(0, mid), w.slice(mid)];
+    }
+
+    // 兜底：前三字以内直接整体替换“智能”，第二段留空
+    if (w.length <= 3) {
+        return [w, ""];
+    }
+
+    // 兜底：按前2字 + 剩余字
+    return [w.slice(0, 2), w.slice(2)];
+}
+
+function isFstTextFile(file){
+    if (!file || !file.name) return false;
+    return /^G\.fst[0-2]\.txt$/i.test(file.name.trim());
+}
+
+
+function readTextFileAsync(file){
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => resolve(String(ev.target.result || ""));
+        reader.onerror = () => reject(reader.error || new Error("读取文本失败"));
+        reader.readAsText(file, "utf-8");
+    });
+}
+
+async function exportModifiedFstFiles(files, wakeWord){
+    if (!files || files.length === 0) return 0;
+
+    const parts = splitWakeWordForFst(wakeWord);
+    const firstWake = parts[0];
+    const secondWake = parts[1];
+    let count = 0;
+
+    for (const file of files) {
+        let text = await readTextFileAsync(file);
+
+        // 全文搜索替换：
+        // 第一个唤醒词片段替换“智能”
+        // 第二个唤醒词片段替换“管家”
+        text = text.replace(/智能/g, firstWake);
+        text = text.replace(/管家/g, secondWake);
+
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        addBlobToPackage(file.name, blob);
+        count++;
+    }
+
+    return count;
+}
+
+function normId(v){
+    let s = String(v ?? "").trim();
+    if (!s) return "";
+    // 兼容 Excel 里 1、1.0、001、"1 "
+    let n = Number(s);
+    if (!Number.isNaN(n) && Number.isFinite(n)) return String(Math.trunc(n));
+    return s;
+}
+
+function isWakeId(v){
+    return normId(v) === "1";
+}
+
+function applyWakeWordToFinalData(wakeWord){
+    if (!finalData || !finalData.length) return 0;
+    let count = 0;
+
+    for (let i = 1; i < finalData.length; i++) {
+        let row = finalData[i] || [];
+        // 命令词_最终文件 / 命令词列表：A列语义标签=1 为唤醒词，B列命令词替换为输入框唤醒词
+        if (isWakeId(row[0])) {
+            if (cleanCmd(row[1] || "") !== wakeWord) {
+                row[1] = wakeWord;
+                count++;
+            }
+        }
+        finalData[i] = row;
+    }
+    return count;
+}
+
+function getWakeWord(){
+    const input = document.getElementById("wakeWord");
+    return cleanCmd((input && input.value) ? input.value : "智能管家") || "智能管家";
+}
+
+function replaceWakeWordInWorkbookSheetData(data, wakeWord){
+    if (!data || !data.length) return 0;
+    let count = 0;
+    for (let r = 0; r < data.length; r++) {
+        let row = data[r] || [];
+        for (let c = 0; c < row.length; c++) {
+            if (String(row[c] ?? "").trim() === "智能管家") {
+                row[c] = wakeWord;
+                count++;
+            }
+        }
+        data[r] = row;
+    }
+    return count;
+}
+
+async function start() {
     hideOverlay();
+    let wakeWord = getWakeWord();
+    resetOutputPackage();
+
+    // 只上传 FST 文件：直接替换并打包ZIP
+    if ((!mod || !selectedModFile) && selectedFstFiles && selectedFstFiles.length) {
+        try {
+            let fstCount = await exportModifiedFstFiles(selectedFstFiles, wakeWord);
+            await downloadOutputPackage("FST唤醒词替换结果.zip");
+            result.innerText = "✅ 已生成 FST ZIP 文件：" + fstCount + "个\n✅ 唤醒词：" + wakeWord;
+        } catch (e) {
+            result.innerText = "❌ FST生成失败：" + e.message;
+        }
+        return;
+    }
+
     if (!ori || !mod || !proto || !hysWB) {
-        result.innerText = "❌ 请上传 命令词_修改版.xlsx！";
+        result.innerText = "❌ 请上传 命令词_修改版.xlsx 或 G.fst0/1/2.txt！";
         return;
     }
     diffRows = [];
@@ -1172,6 +1545,9 @@ function start() {
         let c = cleanCmd(finalData[idx][1]);
         if (cmdMap.has(c)) finalData[idx][4] = cmdMap.get(c);
     });
+
+    // 唤醒词同步：语义标签为1的命令词，统一替换为输入框唤醒词
+    let wakeFinalCount = applyWakeWordToFinalData(wakeWord);
 
     let bCount = {};
     for (let i = 1; i < finalData.length; i++) {
@@ -1230,17 +1606,18 @@ function start() {
 
     let wb1 = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb1, ws, "结果");
-    XLSX.writeFile(wb1, "命令词_最终文件.xlsx");
+    addWorkbookToPackage(wb1, "命令词_最终文件.xlsx");
 
     if(hasError){
         showBombExplode();
-        result.innerText = "💥 匹配失败！\n仅生成：最终文件.xlsx";
+        downloadOutputPackage("校验异常结果.zip");
+        result.innerText = "💥 匹配失败！\n已打包生成：校验异常结果.zip";
         return;
     }
 
     exportTxt();
 
-    setTimeout(() => {
+    setTimeout(async () => {
         try{
             let listData = [];
             for (let i = 0; i < finalData.length; i++) {
@@ -1256,81 +1633,97 @@ function start() {
             });
             let wb2 = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb2, ws2, "命令词列表");
-            XLSX.writeFile(wb2, "命令词列表.xlsx");
+            addWorkbookToPackage(wb2, "命令词列表.xlsx");
 
             // 生成 HYS：
-            // 规则：不要按整列/整行覆盖。
-            // 表格<0>、表格<1>：根据“修改版”的语义标签，去 HYS D列查找对应命令词ID，
-            // 找到后仅替换该行 C列 cmd 命令词；表格三及其它 Sheet 原样保留。
+            // 1、所有 Sheet：D列命令词ID=1 的行为唤醒词，替换 C列cmd 为输入框唤醒词
+            // 2、所有 Sheet：同时替换单元格中原有“智能管家”为输入框唤醒词
+            // 3、表格<0>、表格<1>：其它命令按 D列命令词ID 精准替换 C列cmd
+            // 4、其它 Sheet：只处理唤醒词，不做其它命令词ID替换
             let wb3 = XLSX.utils.book_new();
 
-            // 建立：语义标签/命令词ID -> 修改版命令词
             let idToCmd = new Map();
             for (let i = 1; i < finalData.length; i++) {
                 let srcRow = finalData[i] || [];
-                let tag = cleanCmd(srcRow[0] || "");   // 修改版 A列：语义标签 / 命令词ID
-                let text = cleanCmd(srcRow[1] || "");  // 修改版 B列：命令词
+                let tag = normId(srcRow[0] || "");
+                let text = cleanCmd(srcRow[1] || "");
                 if (tag && text) idToCmd.set(tag, text);
             }
+
+            let wakeReplaceCount = 0;
 
             hysWB.SheetNames.forEach((sheetName, sheetIndex) => {
                 let srcSheet = hysWB.Sheets[sheetName];
 
-                // 表格<0> 和 表格<1> 使用相同精准替换逻辑
-                if (sheetIndex === 0 || sheetIndex === 1) {
-                    let hysData = XLSX.utils.sheet_to_json(srcSheet, { header: 1 });
+                let originalData = XLSX.utils.sheet_to_json(srcSheet, { header: 1 });
+                let hysData = originalData.map(row => Array.isArray(row) ? [...row] : []);
 
+                // 所有表：替换任意单元格中完全等于“智能管家”的内容
+                wakeReplaceCount += replaceWakeWordInWorkbookSheetData(hysData, wakeWord);
+
+                // 所有表：D列命令词ID=1，C列cmd必须替换成唤醒词
+                for (let r = 1; r < hysData.length; r++) {
+                    let row = hysData[r] || [];
+                    let hysCmdId = normId(row[3] || ""); // D列：命令词ID
+                    if (isWakeId(hysCmdId)) {
+                        row[2] = wakeWord;              // C列：cmd
+                        wakeReplaceCount++;
+                    }
+                    hysData[r] = row;
+                }
+
+                // 表格<0>、表格<1>：其它命令按ID精准替换cmd，跳过唤醒词ID=1
+                if (sheetIndex === 0 || sheetIndex === 1) {
                     for (let r = 1; r < hysData.length; r++) {
                         let row = hysData[r] || [];
+                        let hysCmdId = normId(row[3] || ""); // D列
 
-                        // HYS D列：命令词ID / 语义标签
-                        let hysCmdId = cleanCmd(row[3] || "");
-
-                        // HYS C列：cmd 命令词
-                        if (hysCmdId && idToCmd.has(hysCmdId)) {
-                            row[2] = idToCmd.get(hysCmdId);
+                        if (!isWakeId(hysCmdId) && hysCmdId && idToCmd.has(hysCmdId)) {
+                            row[2] = idToCmd.get(hysCmdId); // C列
                         }
 
                         hysData[r] = row;
                     }
+                }
 
-                    let ws3 = XLSX.utils.aoa_to_sheet(hysData);
+                let ws3 = XLSX.utils.aoa_to_sheet(hysData);
 
-                    // 保留基础布局信息
-                    if (srcSheet["!cols"]) ws3["!cols"] = srcSheet["!cols"];
-                    if (srcSheet["!merges"]) ws3["!merges"] = srcSheet["!merges"];
-                    if (srcSheet["!rows"]) ws3["!rows"] = srcSheet["!rows"];
+                if (srcSheet["!cols"]) ws3["!cols"] = srcSheet["!cols"];
+                if (srcSheet["!merges"]) ws3["!merges"] = srcSheet["!merges"];
+                if (srcSheet["!rows"]) ws3["!rows"] = srcSheet["!rows"];
 
-                    // 只高亮真正发生变化的 C列单元格
-                    for (let r = 1; r < hysData.length; r++) {
-                        let originalRow = srcSheet ? XLSX.utils.sheet_to_json(srcSheet, {header:1})[r] || [] : [];
-                        let newRow = hysData[r] || [];
+                // 精准高亮：只高亮实际变化的单元格
+                for (let r = 0; r < hysData.length; r++) {
+                    let oldRow = originalData[r] || [];
+                    let newRow = hysData[r] || [];
+                    let maxCol = Math.max(oldRow.length, newRow.length);
 
-                        let oldVal = cleanCmd(originalRow[2] || "");
-                        let newVal = cleanCmd(newRow[2] || "");
+                    for (let c = 0; c < maxCol; c++) {
+                        let oldVal = cleanCmd(oldRow[c] || "");
+                        let newVal = cleanCmd(newRow[c] || "");
 
-                        if (oldVal !== newVal && newVal) {
-                            let cell = XLSX.utils.encode_cell({ r: r, c: 2 }); // 只高亮C列
+                        if (oldVal !== newVal) {
+                            let cell = XLSX.utils.encode_cell({ r: r, c: c });
                             if (!ws3[cell]) ws3[cell] = { t: "s", v: newVal };
                             ws3[cell].s = { fill: { fgColor: { rgb: "FFFF00" } } };
                         }
                     }
-
-                    XLSX.utils.book_append_sheet(wb3, ws3, sheetName);
-                } else {
-                    // 表格三及其它 Sheet：原样保留
-                    let copiedSheet = {};
-                    Object.keys(srcSheet).forEach(k => {
-                        copiedSheet[k] = srcSheet[k];
-                    });
-                    XLSX.utils.book_append_sheet(wb3, copiedSheet, sheetName);
                 }
+
+                XLSX.utils.book_append_sheet(wb3, ws3, sheetName);
             });
 
-            XLSX.writeFile(wb3, hysFileName);
+            addWorkbookToPackage(wb3, hysFileName);
+
+            let fstCount = 0;
+            if (selectedFstFiles && selectedFstFiles.length) {
+                fstCount = await exportModifiedFstFiles(selectedFstFiles, wakeWord);
+            }
+
+            await downloadOutputPackage("离线语音生成结果.zip");
 
             showFireworks();
-            result.innerText = "🎉 完全匹配！\n✅ 已生成：Excel×3 + 指令数组.txt\n✅ HYS表格<0>、表格<1>均按D列命令词ID精准替换C列cmd\n✅ HYS表格三已原样保留";
+            result.innerText = "🎉 完全匹配！\n✅ 已打包生成：离线语音生成结果.zip\n✅ 语义标签=1 / HYS命令词ID=1 已同步唤醒词：" + wakeWord + (fstCount ? "\n✅ 已同步生成 FST 文本文件：" + fstCount + "个" : "");
         }catch(e){
             hideOverlay();
             result.innerText = "❌ 生成异常："+e.message;
