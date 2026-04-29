@@ -901,8 +901,8 @@ body{
     </div>
 <div class="upload-card" id="uploadCard">
         <div class="upload-icon">📂</div>
-        <div class="upload-title">点击或拖拽上传 Excel / FST 文件 / G.fst*.txt</div>
-        <div class="upload-desc">Excel：命令词_修改版.xlsx；FST：G.fst0/1/2.txt，可分开或一起上传</div>
+        <div class="upload-title">点击或拖拽上传 Excel / FST 文件（可分开上传） / G.fst*.txt</div>
+        <div class="upload-desc">Excel：命令词_修改版.xlsx；FST可选上传，未上传G.fst1/G.fst2时自动内置补齐</div>
         <button type="button" class="upload-direct-btn">选择文件</button>
     </div>
 
@@ -1126,7 +1126,7 @@ function exportWelcomeTxt(){
     if (!text) return 0;
 
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    addBlobToPackage("欢迎语.txt", blob);
+    addBlobToPackage("TXT/欢迎语.txt", blob);
     return 1;
 }
 
@@ -1247,7 +1247,7 @@ function exportTxt() {
     txt += toArr("key", keyArr);
 
     const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
-    addBlobToPackage("更新后的指令数组.txt", blob);
+    addBlobToPackage("TXT/更新后的指令数组.txt", blob);
 }
 
 
@@ -1448,7 +1448,7 @@ function handleSelectedFiles(files) {
         } else {
             result.innerText =
                 "✅ 已加载 FST 文件：" + selectedFstFiles.length + "个\n" +
-                "✅ 可直接生成 FST ZIP，也可以继续上传 Excel 一起生成\n" +
+                "✅ 可直接生成 FST ZIP；未上传G.fst1/G.fst2时会自动使用内置版，也可以继续上传 Excel 一起生成\n" +
                 "替换规则：智能→" + parts[0] + "，管家→" + parts[1];
         }
         return;
@@ -1486,7 +1486,7 @@ result.innerText = "⏳ 正在加载修改版文件...";
             let msg = "✅ Excel 加载完成，可生成文件";
             if (selectedFstFiles.length) {
                 const parts = splitWakeWordForFst(getWakeWord());
-                msg += `\n✅ 已保留/检测到 ${selectedFstFiles.length} 个 FST 文件，将一起打包ZIP`;
+                msg += `\n✅ 已保留/检测到 ${selectedFstFiles.length} 个 FST 文件，将一起打包ZIP（未上传G.fst1/G.fst2时自动补齐）`;
                 msg += `\n替换规则：智能→${parts[0]}，管家→${parts[1]}`;
             } else {
                 msg += "\n✅ 也可以继续上传 G.fst0/1/2.txt，一起生成";
@@ -1520,6 +1520,9 @@ function triggerUpload(){
 
 
 
+const EMBEDDED_G_FST1_TXT = "1\t2\t智能\t智能\t0\n2\t1000\t管家\t管家\t0\n2\t2000\t终端\t终端\t0\n2\t2000\t玩具\t玩具\t0\n2\t2000\t芯片\t芯片\t0\n2\t2000\t化\t化\t0\n2\t2000\t家居\t家居\t0\n1\t2000\t打开\t打开\n1\t2000\t关闭\t关闭\n1\t2000\t监管\t监管\t0\n1\t2000\t只能\t智能\t0\n1\t2000\t价格\t价格\t0\n1\t2000\t国家\t国家\t0\n1\t2000\t大家\t大家\t0\n1\t2000\t市场\t市场\t0\n1\t2000\t赚钱\t赚钱\t0\n1\t2000\t现在\t现在\t0\n1\t3\t吃饭\t吃饭\t0\n3\t2000\t啦\t啦\t0\n1\t2000\t宝贝\t宝贝\t0\n1\t2000\t谢谢\t谢谢\t0\n1\t2000\t爸爸\t爸爸\t0\n1\t2000\t妈妈\t妈妈\t0\n1\t4\t知名\t知名\t0\n4\t2000\t专家\t专家\t0\n1\t2000\t见到\t见到\t0\n1\t2000\t这个\t这个\t0\n1\t2000\t资格\t资格\t0\n1\t2000\t官场\t官场\t0\n1\t2000\t建国\t建国\t0\n1\t5\t情况\t情况\t0\n5\t2000\t下\t下\t0\n1\t6\t是\t是\t0\n6\t2000\t美术家\t美术家\t0\n1\t2000\t家庭\t家庭\t0\n1\t7\t压力\t压力\t0\n7\t2000\t大\t大\t0\n1\t8\t的\t的\t0\n8\t2000\t问题\t问题\t0\n1\t9\t等\t等\t0\n9\t10\t着\t着\t0\n10\t2000\t吧\t吧\t0\n1\t11\t点\t点\t0\n11\t2000\t个头\t个头\t0\n1\t2000\t只会\t只会\t0\n1\t2000\t完全符合\t完全符合\t0\n1\t2000\t得罪人\t得罪人\t0\n1\t2000\t递过来\t递过来\t0\n1\t2000\t第一次\t第一次\t0\n1\t2000\t第一名\t第一名\t0\n1\t2000\t第一排\t第一排\t0\n1\t2000\t为难\t为难\t0\n1\t2000\t网络\t网络\t0\n1\t2000\t晚安\t晚安\t0\n1\t12\t周末\t周末\t0\n12\t2000\t自驾\t自驾\t0\n1\t13\t传统\t传统\t0\n13\t2000\t习惯\t习惯\t0\n1\t14\t两种\t两种\t0\n14\t2000\t方法\t方法\t0\n1\t15\t越来越\t越来越\t0\n15\t2000\t大\t大\t0\n1\t16\t办公\t办公\t0\n16\t2000\t场地\t场地\t0\n1\t17\t学校\t学校\t0\n17\t2000\t操场\t操场\t0\n1\t18\t官方\t官方\t0\n18\t2000\t消息\t消息\t0\n2000\t1001\t#\t#\n1000\t1001\t#\t<eps>\n1001";
+const EMBEDDED_G_FST2_TXT = "1\t2\t退出\t退出\n1\t2\t推出\t退出\n2\t1000\t匹配\t匹配\n1\t1000\t下干键\t下个按键\n1\t3\t智能\t智能\n3\t1000\t管家\t管家\n1\t4\t下个\t下个\n4\t1000\t按键\t按键\n1\t101\t格力\t格力\n1\t101\t美的\t美的\n1\t101\t美帝\t美的\n1\t101\t奥克斯\t奥克斯\n1\t101\t海尔\t海尔\n1\t101\t长虹\t长虹\n1\t101\t志高\t志高\n1\t101\t海信\t海信\n1\t101\t科龙\t科龙\n1\t101\t松下\t松下\n1\t101\t日立\t日立\n1\t101\t大金\t大金\n1\t101\t三菱\t三菱\n1\t101\t小米\t小米\n1\t101\t惠而浦\t惠而浦\n1\t101\t格兰仕\t格兰仕\n1\t101\t富士通\t富士通\n1\t101\t山水\t山水\n1\t101\t约克\t约克\n1\t101\t创维\t创维\n1\t101\t新科\t新科\n1\t101\t春兰\t春兰\n1\t101\t樱花\t樱花\n1\t101\t三星\t三星\n1\t101\t澳柯玛\t澳柯玛\n1\t101\t新飞\t新飞\n1\t101\t东芝\t东芝\n1\t101\t声宝\t声宝\n1\t101\t月兔\t月兔\n1\t101\t扬子\t扬子\n1\t101\tTCL\tTCL\n1\t6\tT\tT\n6\t7\tC\tC\n7\t101\tL\tL\n7\t101\t二\tL\n7\t101\t诶\tL\n1\t101\tTCL\tTCL\n1\t101\tLG\tLG\n1\t8\tL\tL\n8\t101\tG\tG\n1\t101\t搜索\t搜索\n1\t101\t夏新\t夏新\n1\t101\t夏普\t夏普\n101\t1000\t空调\t空调\n101\t1000\t空条\t空调\n1\t102\t搜索\t搜索\n102\t1000\t品牌\t品牌\n1\t600\t应付\t应付\n600\t2000\t得了\t得了\n2000\t1001\t#\t#\n1000\t1001\t#\t<eps>\n1001";
+
 function splitWakeWordForFst(wakeWord){
     let w = cleanCmd(wakeWord || "智能管家");
 
@@ -1544,37 +1547,109 @@ function isFstTextFile(file){
 }
 
 
+
+function decodeArrayBufferSmart(buffer){
+    const bytes = new Uint8Array(buffer);
+
+    // BOM识别
+    if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        return new TextDecoder("utf-8").decode(bytes);
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return new TextDecoder("utf-16le").decode(bytes);
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        return new TextDecoder("utf-16be").decode(bytes);
+    }
+
+    const decoders = ["utf-8", "gb18030", "gbk", "utf-16le"];
+    let bestText = "";
+    let bestScore = -1;
+
+    decoders.forEach(enc => {
+        try {
+            const text = new TextDecoder(enc).decode(bytes);
+
+            // 优先选择能识别出“智能/管家”的解码结果
+            let score = 0;
+            score += (text.match(/智能/g) || []).length * 10;
+            score += (text.match(/管家/g) || []).length * 10;
+            score += (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+            score -= (text.match(/\uFFFD/g) || []).length * 5;
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestText = text;
+            }
+        } catch(e) {}
+    });
+
+    return bestText;
+}
+
 function readTextFileAsync(file){
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = ev => resolve(String(ev.target.result || ""));
+        reader.onload = ev => {
+            try {
+                resolve(decodeArrayBufferSmart(ev.target.result));
+            } catch (err) {
+                reject(err);
+            }
+        };
         reader.onerror = () => reject(reader.error || new Error("读取文本失败"));
-        reader.readAsText(file, "utf-8");
+        reader.readAsArrayBuffer(file);
     });
 }
 
-async function exportModifiedFstFiles(files, wakeWord){
-    if (!files || files.length === 0) return 0;
 
+async function exportModifiedFstFiles(files, wakeWord){
     const parts = splitWakeWordForFst(wakeWord);
     const firstWake = parts[0];
     const secondWake = parts[1];
+
+    const inputFiles = (files || []).filter(isFstTextFile);
+    const uploadedNames = new Set(inputFiles.map(f => (f.name || "").trim().toLowerCase()));
+
     let count = 0;
+    let replaceReport = [];
 
-    for (const file of files) {
-        let text = await readTextFileAsync(file);
+    function replaceWakeInText(text, filename){
+        let src = String(text || "");
 
-        // 全文搜索替换：
-        // 第一个唤醒词片段替换“智能”
-        // 第二个唤醒词片段替换“管家”
-        text = text.replace(/智能/g, firstWake);
-        text = text.replace(/管家/g, secondWake);
+        const beforeSmart = (src.match(/智能/g) || []).length;
+        const beforeHouse = (src.match(/管家/g) || []).length;
 
-        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-        addBlobToPackage(file.name, blob);
+        src = src.replace(/智能/g, firstWake);
+        src = src.replace(/管家/g, secondWake);
+
+        replaceReport.push(`${filename}：智能×${beforeSmart}，管家×${beforeHouse}`);
+        return src;
+    }
+
+    function addFstTextToPackage(filename, text){
+        const blob = new Blob([replaceWakeInText(text, filename)], { type: "text/plain;charset=utf-8" });
+        addBlobToPackage("FST/" + filename, blob);
         count++;
     }
 
+    // 1) 用户上传的 FST 文件优先：G.fst0 / G.fst1 / G.fst2 都强制全文替换
+    for (const file of inputFiles) {
+        let text = await readTextFileAsync(file);
+        addFstTextToPackage(file.name, text);
+    }
+
+    // 2) 没上传 G.fst1.txt：用内置 G.fst1.txt 自动补齐
+    if (!uploadedNames.has("g.fst1.txt")) {
+        addFstTextToPackage("G.fst1.txt", EMBEDDED_G_FST1_TXT);
+    }
+
+    // 3) 没上传 G.fst2.txt：用内置 G.fst2.txt 自动补齐
+    if (!uploadedNames.has("g.fst2.txt")) {
+        addFstTextToPackage("G.fst2.txt", EMBEDDED_G_FST2_TXT);
+    }
+
+    window.__fstReplaceReport = replaceReport.join("\\n");
     return count;
 }
 
@@ -1744,7 +1819,7 @@ if(err){
 
     let wb1 = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb1, ws, "结果");
-    addWorkbookToPackage(wb1, "命令词_最终文件.xlsx");
+    addWorkbookToPackage(wb1, "Excel/命令词_最终文件.xlsx");
 
     if(hasError){
         showBombExplode();
@@ -1771,7 +1846,7 @@ if(err){
             });
             let wb2 = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb2, ws2, "命令词列表");
-            addWorkbookToPackage(wb2, "命令词列表.xlsx");
+            addWorkbookToPackage(wb2, "Excel/命令词列表.xlsx");
 
             // 生成 HYS：
             // 1、所有 Sheet：D列命令词ID=1 的行为唤醒词，替换 C列cmd 为输入框唤醒词
@@ -1851,12 +1926,9 @@ if(err){
                 XLSX.utils.book_append_sheet(wb3, ws3, sheetName);
             });
 
-            addWorkbookToPackage(wb3, hysFileName);
+            addWorkbookToPackage(wb3, "Excel/" + hysFileName);
 
-            let fstCount = 0;
-            if (selectedFstFiles && selectedFstFiles.length) {
-                fstCount = await exportModifiedFstFiles(selectedFstFiles, wakeWord);
-            }
+            let fstCount = await exportModifiedFstFiles(selectedFstFiles || [], wakeWord);
 
             exportWelcomeTxt();
 
@@ -1866,7 +1938,7 @@ if(err){
 showFireworks();
 generating=false;
 
-            result.innerText = "🎉 完全匹配！\n✅ 已打包生成：离线语音生成结果.zip\n✅ 语义标签=1 / HYS命令词ID=1 已同步唤醒词：" + wakeWord + (fstCount ? "\n✅ 已同步生成 FST 文本文件：" + fstCount + "个" : "") + (document.getElementById("genWelcome")?.checked ? "\n✅ 已生成欢迎语.txt" : "");
+            result.innerText = "🎉 完全匹配！\n✅ 已打包生成：离线语音生成结果.zip\n✅ FST已按优先级处理：上传优先，缺失则内置补齐\n✅ 语义标签=1 / HYS命令词ID=1 已同步唤醒词：" + wakeWord + (fstCount ? "\n✅ 已同步生成 FST 文本文件：" + fstCount + "个" : "") + (window.__fstReplaceReport ? "\n\nFST替换统计：\n" + window.__fstReplaceReport : "") + (document.getElementById("genWelcome")?.checked ? "\n✅ 已生成欢迎语.txt" : "");
         }catch(e){
             hideOverlay();
             result.innerText = "❌ 生成异常："+e.message;
