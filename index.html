@@ -767,6 +767,49 @@ body{
     background:#f0f7ff;
 }
 
+
+
+
+
+
+.wake-box{
+    flex-wrap:wrap;
+}
+#welcomeText{
+    width:220px;
+    height:34px;
+    border:1px solid #91caff;
+    border-radius:8px;
+    padding:0 10px;
+    font-size:14px;
+    font-weight:700;
+    color:#111827;
+    outline:none;
+    background:#fff;
+}
+#welcomeText:focus{
+    border-color:#1677ff;
+    box-shadow:0 0 0 3px rgba(22,119,255,.15);
+}
+.welcome-check{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    height:34px;
+    padding:0 12px;
+    border:1px solid #b7eb8f;
+    border-radius:999px;
+    background:#f6ffed;
+    color:#237804;
+    font-size:14px;
+    font-weight:800;
+    white-space:nowrap;
+}
+.welcome-check input{
+    width:16px;
+    height:16px;
+}
+
 </style>
 </head>
 <body>
@@ -846,6 +889,14 @@ body{
         <div class="wake-box">
             <span class="wake-label">🎤 唤醒词：</span>
             <input type="text" id="wakeWord" value="智能管家" placeholder="请输入唤醒词">
+
+            <span class="wake-label">欢迎语：</span>
+            <input type="text" id="welcomeText" value="欢迎使用智能管家" placeholder="请输入欢迎语">
+
+            <label class="welcome-check">
+                <input type="checkbox" id="genWelcome" onchange="updateWelcomeStatus()">
+                生成欢迎语TXT
+            </label>
         </div>
     </div>
 <div class="upload-card" id="uploadCard">
@@ -862,11 +913,9 @@ body{
     <div class="status-bar" id="statusBar">
         <span>Excel：<b id="statusExcel">未加载</b></span>
         <span>FST：<b id="statusFst">0</b></span>
-        <span>唤醒词：<b id="statusWake">智能管家</b></span>
+        <span>唤醒词：<b id="statusWake">智能管家</b></span><span>欢迎语：<b id="statusWelcome">未生成</b></span>
     </div>
-
-
-    <button class="primary-btn" onclick="start()">生成ZIP结果包</button>
+<button class="primary-btn" onclick="start()">生成ZIP结果包</button>
 
     <div class="result-grid">
         <div class="panel">
@@ -1062,6 +1111,32 @@ function generateRandomKey64() {
     return key;
 }
 
+
+
+
+
+
+function exportWelcomeTxt(){
+    const checkbox = document.getElementById("genWelcome");
+    const enable = checkbox ? checkbox.checked : false;
+    if (!enable) return 0;
+
+    const input = document.getElementById("welcomeText");
+    const text = String((input && input.value) ? input.value : "").trim();
+    if (!text) return 0;
+
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    addBlobToPackage("欢迎语.txt", blob);
+    return 1;
+}
+
+
+function updateWelcomeStatus(){
+    const checkbox = document.getElementById("genWelcome");
+    const el = document.getElementById("statusWelcome");
+    if(!checkbox || !el) return;
+    el.innerText = checkbox.checked ? "已生成" : "未生成";
+}
 
 function resetOutputPackage(){
     outputPackageFiles = [];
@@ -1569,6 +1644,7 @@ async function start() {
     hideOverlay();
     
 let wakeWord = getWakeWord();
+    updateWelcomeStatus();
     document.getElementById("statusWake").innerText = wakeWord;
 let err = validateWakeWord(wakeWord);
 if(err){
@@ -1583,8 +1659,9 @@ if(err){
     if ((!mod || !selectedModFile) && selectedFstFiles && selectedFstFiles.length) {
         try {
             let fstCount = await exportModifiedFstFiles(selectedFstFiles, wakeWord);
+            exportWelcomeTxt();
             await downloadOutputPackage("FST唤醒词替换结果.zip");
-            result.innerText = "✅ 已生成 FST ZIP 文件：" + fstCount + "个\n✅ 唤醒词：" + wakeWord;
+            result.innerText = "✅ 已生成 FST ZIP 文件：" + fstCount + "个\n✅ 唤醒词：" + wakeWord + (document.getElementById("genWelcome")?.checked ? "\n✅ 已生成欢迎语.txt" : "");
         } catch (e) {
             result.innerText = "❌ FST生成失败：" + e.message;
         }
@@ -1781,13 +1858,15 @@ if(err){
                 fstCount = await exportModifiedFstFiles(selectedFstFiles, wakeWord);
             }
 
+            exportWelcomeTxt();
+
             await downloadOutputPackage("离线语音生成结果.zip");
 
             
 showFireworks();
 generating=false;
 
-            result.innerText = "🎉 完全匹配！\n✅ 已打包生成：离线语音生成结果.zip\n✅ 语义标签=1 / HYS命令词ID=1 已同步唤醒词：" + wakeWord + (fstCount ? "\n✅ 已同步生成 FST 文本文件：" + fstCount + "个" : "");
+            result.innerText = "🎉 完全匹配！\n✅ 已打包生成：离线语音生成结果.zip\n✅ 语义标签=1 / HYS命令词ID=1 已同步唤醒词：" + wakeWord + (fstCount ? "\n✅ 已同步生成 FST 文本文件：" + fstCount + "个" : "") + (document.getElementById("genWelcome")?.checked ? "\n✅ 已生成欢迎语.txt" : "");
         }catch(e){
             hideOverlay();
             result.innerText = "❌ 生成异常："+e.message;
